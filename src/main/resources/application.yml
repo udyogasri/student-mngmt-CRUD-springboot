@@ -2,17 +2,17 @@ spring:
   application:
     name: My_Springboot_app
   datasource:
-    # url: jdbc:postgresql://localhost:5432/studentdb
-    # driver-class-name: org.postgresql.Driver
-    # username: postgres
-    # password: Mani
-    url: jdbc:mysql://localhost:3306/studentdb
-    driver-class-name: com.mysql.cj.jdbc.Driver
-    username: root
-    password: password
+    url: jdbc:postgresql://localhost:5432/student_mngmt
+    driver-class-name: org.postgresql.Driver
+    username: postgres
+    password: Mani
+  #    url: jdbc:mysql://localhost:3306/studentdb
+  #    driver-class-name: com.mysql.cj.jdbc.Driver
+  #    username: root
+  #    password: password
   jpa:
-    # database-platform: org.hibernate.dialect.PostgreSQLDialect
-    database-platform: org.hibernate.dialect.MySQLDialect
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+    #    database-platform: org.hibernate.dialect.MySQLDialect
     hibernate:
       ddl-auto: update
     show-sql: true

@@ -1,4 +1,4 @@
-package com.kmedtech.my_springboot_app;
+package com.kmedtech.crud;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;

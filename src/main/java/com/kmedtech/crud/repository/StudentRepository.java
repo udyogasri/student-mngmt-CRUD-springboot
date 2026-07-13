@@ -1,6 +1,6 @@
-package com.kmedtech.my_springboot_app.repository;
+package com.kmedtech.crud.repository;
 
-import com.kmedtech.my_springboot_app.model.Student;
+import com.kmedtech.crud.model.Student;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
