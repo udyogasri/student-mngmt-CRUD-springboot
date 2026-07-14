@@ -14,6 +14,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -64,7 +65,7 @@ public class StudentService {
     }
 
     // Update an existing student using DTO and return DTO
-    public StudentDTO updateStudent(Long id, StudentDTO studentDetailsDTO) {
+    public StudentUpdateResult updateStudent(Long id, StudentDTO studentDetailsDTO) {
         Student student = findStudentEntityById(id);
 
         if (!student.getEmail().equalsIgnoreCase(studentDetailsDTO.getEmail()) &&
@@ -72,6 +73,27 @@ public class StudentService {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST, "Email already exists: " + studentDetailsDTO.getEmail());
         }
+
+        // Track what actually changed before applying updates
+        List<String> changes = new ArrayList<>();
+        if (!student.getFirstName().equals(studentDetailsDTO.getFirstName()))
+            changes.add("firstName: '" + student.getFirstName() + "' -> '" + studentDetailsDTO.getFirstName() + "'");
+        if (!student.getLastName().equals(studentDetailsDTO.getLastName()))
+            changes.add("lastName: '" + student.getLastName() + "' -> '" + studentDetailsDTO.getLastName() + "'");
+        if (!student.getEmail().equalsIgnoreCase(studentDetailsDTO.getEmail()))
+            changes.add("email: '" + student.getEmail() + "' -> '" + studentDetailsDTO.getEmail() + "'");
+        if (!student.getAge().equals(studentDetailsDTO.getAge()))
+            changes.add("age: " + student.getAge() + " -> " + studentDetailsDTO.getAge());
+
+        // Compare current course IDs with incoming course IDs
+        Set<Long> currentCourseIds = student.getCourses().stream()
+                .map(Course::getId)
+                .collect(Collectors.toSet());
+        Set<Long> incomingCourseIds = studentDetailsDTO.getCourseIds() != null
+                ? studentDetailsDTO.getCourseIds()
+                : new HashSet<>();
+        if (!currentCourseIds.equals(incomingCourseIds))
+            changes.add("courseIds: " + currentCourseIds + " -> " + incomingCourseIds);
 
         student.setFirstName(studentDetailsDTO.getFirstName());
         student.setLastName(studentDetailsDTO.getLastName());
@@ -81,8 +103,12 @@ public class StudentService {
         attachCourses(student, studentDetailsDTO.getCourseIds());
 
         Student updatedStudent = studentRepository.save(student);
-        return studentMapper.toDTO(updatedStudent);
+        String changeSummary = changes.isEmpty() ? "no changes" : String.join(", ", changes);
+        return new StudentUpdateResult(studentMapper.toDTO(updatedStudent), changeSummary);
     }
+
+    // Holds the updated DTO and a human-readable change summary for logging
+    public record StudentUpdateResult(StudentDTO dto, String changes) {}
 
     // Delete a student by ID
     public void deleteStudent(Long id) {

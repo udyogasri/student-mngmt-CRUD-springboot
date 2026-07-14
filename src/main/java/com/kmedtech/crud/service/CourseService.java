@@ -11,6 +11,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -53,7 +54,7 @@ public class CourseService {
     }
 
     // Update an existing course
-    public CourseDTO updateCourse(Long id, CourseDTO courseDTO) {
+    public CourseUpdateResult updateCourse(Long id, CourseDTO courseDTO) {
         Course course = findCourseEntityById(id);
 
         if (!course.getName().equalsIgnoreCase(courseDTO.getName()) &&
@@ -62,10 +63,22 @@ public class CourseService {
                     HttpStatus.BAD_REQUEST, "Course name already exists: " + courseDTO.getName());
         }
 
+        // Track what actually changed before applying updates
+        List<String> changes = new ArrayList<>();
+        if (!course.getName().equals(courseDTO.getName()))
+            changes.add("name: '" + course.getName() + "' -> '" + courseDTO.getName() + "'");
+        if (courseDTO.getDescription() != null && !courseDTO.getDescription().equals(course.getDescription()))
+            changes.add("description: '" + course.getDescription() + "' -> '" + courseDTO.getDescription() + "'");
+
         course.setName(courseDTO.getName());
         course.setDescription(courseDTO.getDescription());
-        return courseMapper.toDTO(courseRepository.save(course));
+
+        String changeSummary = changes.isEmpty() ? "no changes" : String.join(", ", changes);
+        return new CourseUpdateResult(courseMapper.toDTO(courseRepository.save(course)), changeSummary);
     }
+
+    // Holds the updated DTO and a human-readable change summary for logging
+    public record CourseUpdateResult(CourseDTO dto, String changes) {}
 
     // Delete a course by ID
     public void deleteCourse(Long id) {
