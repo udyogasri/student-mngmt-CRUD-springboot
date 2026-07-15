@@ -1,5 +1,7 @@
 package com.kmedtech.crud.service;
 
+import com.kmedtech.crud.annotation.Audit;
+import com.kmedtech.crud.annotation.LogExecution;
 import com.kmedtech.crud.dto.CourseDTO;
 import com.kmedtech.crud.dto.CourseMapper;
 import com.kmedtech.crud.dto.StudentDTO;
@@ -43,6 +45,8 @@ public class CourseService {
     }
 
     // Create a new course from DTO and return DTO
+    @LogExecution("create-course")
+    @Audit(operation = "CREATE_COURSE")
     public CourseDTO createCourse(CourseDTO courseDTO) {
         if (courseRepository.findByName(courseDTO.getName()).isPresent()) {
             throw new ResponseStatusException(
@@ -54,6 +58,8 @@ public class CourseService {
     }
 
     // Update an existing course
+    @LogExecution("update-course")
+    @Audit(operation = "UPDATE_COURSE")
     public CourseUpdateResult updateCourse(Long id, CourseDTO courseDTO) {
         Course course = findCourseEntityById(id);
 
@@ -81,6 +87,8 @@ public class CourseService {
     public record CourseUpdateResult(CourseDTO dto, String changes) {}
 
     // Delete a course by ID
+    @LogExecution("delete-course")
+    @Audit(operation = "DELETE_COURSE")
     public void deleteCourse(Long id) {
         courseRepository.delete(findCourseEntityById(id));
     }

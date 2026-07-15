@@ -1,5 +1,7 @@
 package com.kmedtech.crud.service;
 
+import com.kmedtech.crud.annotation.Audit;
+import com.kmedtech.crud.annotation.LogExecution;
 import com.kmedtech.crud.dto.CourseDTO;
 import com.kmedtech.crud.dto.CourseMapper;
 import com.kmedtech.crud.dto.StudentDTO;
@@ -51,6 +53,8 @@ public class StudentService {
     }
 
     // Create a new student from DTO and return DTO
+    @LogExecution("create-student")
+    @Audit(operation = "CREATE_STUDENT")
     public StudentDTO createStudent(StudentDTO studentDTO) {
         if (studentRepository.findByEmail(studentDTO.getEmail()).isPresent()) {
             throw new ResponseStatusException(
@@ -65,6 +69,8 @@ public class StudentService {
     }
 
     // Update an existing student using DTO and return DTO
+    @LogExecution("update-student")
+    @Audit(operation = "UPDATE_STUDENT")
     public StudentUpdateResult updateStudent(Long id, StudentDTO studentDetailsDTO) {
         Student student = findStudentEntityById(id);
 
@@ -111,12 +117,15 @@ public class StudentService {
     public record StudentUpdateResult(StudentDTO dto, String changes) {}
 
     // Delete a student by ID
+    @LogExecution("delete-student")
+    @Audit(operation = "DELETE_STUDENT")
     public void deleteStudent(Long id) {
         Student student = findStudentEntityById(id);
         studentRepository.delete(student);
     }
 
     // Get all courses a student is enrolled in
+    @LogExecution("get-courses-for-student")
     public List<CourseDTO> getCoursesForStudent(Long studentId) {
         Student student = findStudentEntityById(studentId);
         return student.getCourses()
