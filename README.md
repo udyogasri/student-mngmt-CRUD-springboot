@@ -1,6 +1,6 @@
-# Student Management CRUD — Spring Boot
+﻿# User Management CRUD — Spring Boot
 
-A RESTful API for managing students and courses with a many-to-many relationship. Built with Spring Boot 4.1.0, PostgreSQL, Spring Data JPA, MapStruct, and Lombok.
+A RESTful API for managing users and courses with a many-to-many relationship. Built with Spring Boot 4.1.0, PostgreSQL, Spring Data JPA, MapStruct, Lombok, Spring Security, JWT, and Swagger.
 
 ---
 
@@ -14,6 +14,8 @@ A RESTful API for managing students and courses with a many-to-many relationship
 | ORM | Spring Data JPA / Hibernate |
 | Mapping | MapStruct 1.6.3 |
 | Boilerplate | Lombok 1.18.38 |
+| Security | Spring Security + JWT |
+| API Docs | Springdoc OpenAPI / Swagger |
 | Logging | SLF4J + Logback |
 | Build | Maven |
 
@@ -24,23 +26,34 @@ A RESTful API for managing students and courses with a many-to-many relationship
 ```
 src/main/java/com/kmedtech/crud/
 ├── controller/
-│   ├── StudentController.java
-│   └── CourseController.java
+│   ├── AuthController.java
+│   ├── CourseController.java
+│   └── UserController.java
 ├── service/
-│   ├── StudentService.java
-│   └── CourseService.java
+│   ├── CourseService.java
+│   └── UserService.java
 ├── dto/
-│   ├── StudentDTO.java
-│   ├── StudentWithCoursesDTO.java
-│   ├── StudentMapper.java
+│   ├── AuthRequest.java
+│   ├── AuthResponse.java
 │   ├── CourseDTO.java
+│   ├── UserDTO.java
+│   ├── UserWithCoursesDTO.java
+│   ├── UserMapper.java
 │   └── CourseMapper.java
 ├── model/
-│   ├── Student.java
-│   └── Course.java
+│   ├── Course.java
+│   ├── Role.java
+│   └── User.java
 ├── repository/
-│   ├── StudentRepository.java
-│   └── CourseRepository.java
+│   ├── CourseRepository.java
+│   ├── RoleRepository.java
+│   └── UserRepository.java
+├── security/
+│   ├── CustomUserDetailsService.java
+│   ├── JwtAuthenticationEntryPoint.java
+│   ├── JwtAuthenticationFilter.java
+│   ├── JwtService.java
+│   └── SecurityConfig.java
 ├── exception/
 │   └── GlobalExceptionHandler.java
 └── MySpringbootAppApplication.java
@@ -90,17 +103,38 @@ The server starts at `http://localhost:8080`.
 
 ---
 
+## API Documentation
+
+Swagger UI is available at:
+
+`http://localhost:8080/swagger-ui/index.html`
+
+OpenAPI JSON is available at:
+
+`http://localhost:8080/v3/api-docs`
+
+---
+
 ## Data Model
 
-### Student
-| Field | Type | Validation | Constraints |
-|-------|------|-----------|------------|
+### User
+| Field | Type | Validation | Notes |
+|-------|------|-----------|-------|
 | id | Long | — | PK, auto-generated |
-| firstName | String | required | not null |
-| lastName | String | required | not null |
+| firstName | String | optional | not required for auth requests |
+| lastName | String | optional | not required for auth requests |
 | email | String | required, valid email format | not null, unique |
-| age | Integer | required, 1–120 | not null |
-| courseIds | Set\<Long\> | — | optional |
+| password | String | required for auth | stored as BCrypt hash |
+| age | Integer | optional | if provided, must be between 1 and 120 |
+| enabled | Boolean | — | account enabled flag |
+| role | Role | — | assigned on registration |
+| courseIds | Set<Long> | — | optional enrollment IDs |
+
+### Role
+| Field | Type | Notes |
+|------|------|-------|
+| id | Long | PK, auto-generated |
+| roleName | String | `student`, `faculty`, `admin` |
 
 ### Course
 | Field | Type | Validation | Constraints |
@@ -110,7 +144,7 @@ The server starts at `http://localhost:8080`.
 | description | String | max 500 chars | optional |
 
 ### Relationship
-A **Student** can enroll in many **Courses**, and a **Course** can have many **Students** — managed via a `student_courses` join table.
+A **User** can enroll in many **Courses**, and a **Course** can have many **Users** — managed via a `user_courses` join table.
 
 ---
 
@@ -118,32 +152,88 @@ A **Student** can enroll in many **Courses**, and a **Course** can have many **S
 
 Base URL: `http://localhost:8080`
 
+## Role-based Access
+- `student`: can register, login, read course listings, read and update only their own profile, and view their enrolled courses.
+- `faculty`: can manage students, manage courses, and read/update their own profile only. Faculty cannot manage admin or other faculty.
+- `admin`: can manage students, manage faculty, manage courses, and manage their own profile.
+- Public access: `/api/auth/register` and `/api/auth/login`.
+
+### Auth
+| Method | Endpoint | Description | Access |
+|--------|----------|-------------|--------|
+| POST | `/api/auth/register` | Register a new student with full user payload | Public |
+| POST | `/api/auth/login` | Authenticate and receive a JWT token | Public |
+
 ### Courses
+| Method | Endpoint | Description | Access |
+|--------|----------|-------------|--------|
+| GET | `/api/courses` | Get all courses | Authenticated |
+| GET | `/api/courses/{id}` | Get course by ID | Authenticated |
+| POST | `/api/courses` | Create a new course | Admin/Faculty |
+| PUT | `/api/courses/{id}` | Update a course | Admin/Faculty |
+| DELETE | `/api/courses/{id}` | Delete a course | Admin/Faculty |
+| GET | `/api/courses/{id}/students` | Get all users enrolled in a course | Admin/Faculty |
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/api/courses` | Get all courses |
-| GET | `/api/courses/{id}` | Get course by ID |
-| POST | `/api/courses` | Create a new course |
-| PUT | `/api/courses/{id}` | Update a course |
-| DELETE | `/api/courses/{id}` | Delete a course |
-| GET | `/api/courses/{id}/students` | Get all students enrolled in a course |
-
-### Students
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/api/students` | Get all students |
-| GET | `/api/students/{id}` | Get student by ID |
-| GET | `/api/students/with-courses` | Get all students with full course details |
-| POST | `/api/students` | Create a new student |
-| PUT | `/api/students/{id}` | Update a student |
-| DELETE | `/api/students/{id}` | Delete a student |
-| GET | `/api/students/{id}/courses` | Get all courses a student is enrolled in |
+### Users
+| Method | Endpoint | Description | Access |
+|--------|----------|-------------|--------|
+| GET | `/api/users` | Get all users | Admin only for all users; Faculty can see students only |
+| GET | `/api/users/{id}` | Get user by ID | Owner or Admin; Faculty only for student records and own profile |
+| GET | `/api/users/with-courses` | Get all users with full course details | Admin only for all users; Faculty only for students and own profile |
+| POST | `/api/users` | Create a new user | Admin can create students/faculty; Faculty can create students only |
+| PUT | `/api/users/{id}` | Update a user | Owner or Admin; Faculty only for students and own profile |
+| DELETE | `/api/users/{id}` | Delete a user | Admin only for all users; Faculty only for students |
+| GET | `/api/users/{id}/courses` | Get all courses a user is enrolled in | Owner or Admin; Faculty only for students and own profile |
 
 ---
 
 ## Request & Response Examples
+
+### Register a User
+`POST /api/auth/register`
+```json
+{
+  "firstName": "Alice",
+  "lastName": "Johnson",
+  "email": "alice.johnson@example.com",
+  "password": "SecurePass123!",
+  "age": 20,
+  "courseIds": [1, 2],
+  "roleName": "student"
+}
+```
+Response `201 Created`:
+```json
+{
+  "id": 1,
+  "firstName": "Alice",
+  "lastName": "Johnson",
+  "email": "alice.johnson@example.com",
+  "age": 20,
+  "courseIds": [1, 2],
+  "roleName": "student"
+}
+```
+
+> Note: `roleName` is case-sensitive and must be one of `student`, `faculty`, or `admin` for creation. Registration currently only supports `student` and defaults to `student` when omitted.
+
+### Authenticate a User
+`POST /api/auth/login`
+```json
+{
+  "email": "alice.johnson@example.com",
+  "password": "SecurePass123!"
+}
+```
+Response `200 OK`:
+```json
+{
+  "accessToken": "<jwt-token>",
+  "tokenType": "Bearer",
+  "email": "alice.johnson@example.com",
+  "role": "student"
+}
+```
 
 ### Create a Course
 `POST /api/courses`
@@ -159,26 +249,18 @@ Response `201 Created`:
   "id": 1,
   "name": "Computer Science 101",
   "description": "Fundamentals of programming and algorithms",
-  "studentIds": []
+  "userIds": []
 }
 ```
 
-### Update a Course
-`PUT /api/courses/1`
-```json
-{
-  "name": "Computer Science 201",
-  "description": "Advanced data structures and algorithm design"
-}
-```
-
-### Create a Student
-`POST /api/students`
+### Create a User
+`POST /api/users`
 ```json
 {
   "firstName": "Alice",
   "lastName": "Johnson",
   "email": "alice.johnson@example.com",
+  "password": "SecurePass123!",
   "age": 20,
   "courseIds": [1, 2]
 }
@@ -195,8 +277,32 @@ Response `201 Created`:
 }
 ```
 
-### Update a Student
-`PUT /api/students/1`
+### Admin-created User
+`POST /api/users`
+```json
+{
+  "firstName": "Bob",
+  "lastName": "Smith",
+  "email": "bob.smith@example.com",
+  "password": "AdminCreatedPass123!",
+  "age": 30,
+  "courseIds": [1, 3]
+}
+```
+Response `201 Created`:
+```json
+{
+  "id": 2,
+  "firstName": "Bob",
+  "lastName": "Smith",
+  "email": "bob.smith@example.com",
+  "age": 30,
+  "courseIds": [1, 3]
+}
+```
+
+### Update a User
+`PUT /api/users/1`
 ```json
 {
   "firstName": "Alice",
@@ -207,8 +313,8 @@ Response `201 Created`:
 }
 ```
 
-### Get All Students with Full Course Details
-`GET /api/students/with-courses`
+### Get All Users with Full Course Details
+`GET /api/users/with-courses`
 ```json
 [
   {
@@ -222,14 +328,14 @@ Response `201 Created`:
         "id": 1,
         "name": "Computer Science 101",
         "description": "Fundamentals of programming and algorithms",
-        "studentIds": [1]
+        "userIds": [1]
       }
     ]
   }
 ]
 ```
 
-### Get Students Enrolled in a Course
+### Get Users Enrolled in a Course
 `GET /api/courses/1/students`
 ```json
 [
@@ -250,89 +356,34 @@ Response `201 Created`:
 
 Validation is enforced on `POST` and `PUT` requests using Bean Validation (`@Valid`).
 
-### Student
+### User
 | Field | Rule |
 |-------|------|
-| firstName | Required, not blank |
-| lastName | Required, not blank |
+| firstName | Optional |
+| lastName | Optional |
 | email | Required, must be valid email format |
-| age | Required, must be between 1 and 120 |
+| age | Optional, if provided must be between 1 and 120 |
 
-### Course
+### Auth Request
 | Field | Rule |
 |-------|------|
-| name | Required, 2–100 characters |
-| description | Optional, max 500 characters |
-
-Validation failure response `400 Bad Request`:
-```json
-{
-  "timestamp": "2026-07-14T12:00:00",
-  "status": 400,
-  "error": "Bad Request",
-  "message": "Validation failed",
-  "path": "/api/students",
-  "errors": [
-    "email: Email must be a valid email address",
-    "age: Age is required"
-  ]
-}
-```
+| email | Required, must be valid email format |
+| password | Required |
 
 ---
 
-## Error Handling
+## Notes
 
-All errors are handled by `GlobalExceptionHandler` and return a consistent JSON structure.
-
-| Status | Trigger |
-|--------|---------|
-| `200 OK` | Request succeeded |
-| `201 Created` | Resource created successfully |
-| `204 No Content` | Delete succeeded |
-| `400 Bad Request` | Validation failure, duplicate email, duplicate course name, malformed JSON |
-| `404 Not Found` | Student or course not found, invalid endpoint |
-| `500 Internal Server Error` | Unexpected exception |
-
-Error response structure:
-```json
-{
-  "timestamp": "2026-07-14T12:00:00",
-  "status": 404,
-  "error": "Not Found",
-  "message": "Student not found with id: 99",
-  "path": "/api/students/99"
-}
-```
-
----
-
-## Logging
-
-Logs are written to both the console and `logs/app.log` via Logback (`logback-spring.xml`).
-
-| Level | When |
-|-------|------|
-| `INFO` | Successful operations — method, path, ID, what changed |
-| `WARN` | Client errors — validation failures, not found, bad requests |
-| `ERROR` | Unexpected exceptions with full stack trace |
-
-The log file rolls daily and at 10MB. Archives are kept for 30 days, capped at 200MB total. The `logs/` folder is excluded from version control.
-
-Sample log entries:
-```
-INFO  - POST /api/students - created id=1 email=alice.johnson@example.com
-INFO  - PUT /api/students/1 - age: 20 -> 21, courseIds: [1] -> [1, 2, 3]
-INFO  - DELETE /api/courses/2 - course removed
-WARN  - POST /api/students - validation failed: [email: Email must be a valid email address]
-WARN  - GET /api/students/99 - not found: Student not found with id: 99
-```
+- Swagger UI is available after startup at `/swagger-ui/index.html`.
+- OpenAPI JSON is available at `/v3/api-docs`.
+- JWT tokens are expected in the `Authorization: Bearer <token>` header.
+- The default registration role is `student`.
 
 ---
 
 ## Sample Data
 
-Create in order — courses first, then students.
+Create in order — courses first, then users.
 
 **Step 1 — Courses** `POST /api/courses`
 ```json
@@ -343,7 +394,7 @@ Create in order — courses first, then students.
 { "name": "Data Structures", "description": "Arrays, linked lists, trees, graphs and algorithm complexity" }
 ```
 
-**Step 2 — Students** `POST /api/students` (assuming courses got IDs 1–5)
+**Step 2 — Users** `POST /api/users` (assuming courses got IDs 1–5)
 ```json
 { "firstName": "Alice", "lastName": "Johnson", "email": "alice.johnson@example.com", "age": 20, "courseIds": [1, 2] }
 { "firstName": "Bob", "lastName": "Smith", "email": "bob.smith@example.com", "age": 22, "courseIds": [2, 3] }

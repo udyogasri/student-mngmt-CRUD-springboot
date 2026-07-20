@@ -13,12 +13,13 @@ import java.util.Set;
 @NoArgsConstructor
 @AllArgsConstructor
 @ToString
-public class StudentWithCoursesDTO {
+public class AuthResponse {
 
     private Long id;
     private String firstName;
     private String lastName;
     private String email;
     private Integer age;
-    private Set<CourseDTO> courses; // full course objects, not just IDs
+    private Set<Long> courseIds;
+    private String roleName;
 }

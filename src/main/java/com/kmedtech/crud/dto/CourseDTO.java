@@ -26,5 +26,5 @@ public class CourseDTO {
     @Size(max = 500, message = "Description must not exceed 500 characters")
     private String description;
 
-    private Set<Long> studentIds; // IDs only — avoids exposing the full Student entity
+    private Set<Long> userIds; // IDs only — avoids exposing the full User entity
 }
