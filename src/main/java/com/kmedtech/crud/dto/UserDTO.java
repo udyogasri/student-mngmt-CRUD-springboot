@@ -1,5 +1,6 @@
 package com.kmedtech.crud.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -18,7 +19,7 @@ import java.util.Set;
 @NoArgsConstructor
 @AllArgsConstructor
 @ToString
-public class StudentDTO {
+public class UserDTO {
 
     private Long id;
 
@@ -32,10 +33,15 @@ public class StudentDTO {
     @Email(message = "Email must be a valid email address")
     private String email;
 
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private String password;
+
     @NotNull(message = "Age is required")
     @Min(value = 1, message = "Age must be at least 1")
     @Max(value = 120, message = "Age must be at most 120")
     private Integer age;
 
     private Set<Long> courseIds;
+
+    private String roleName;
 }

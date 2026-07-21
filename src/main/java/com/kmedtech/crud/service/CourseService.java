@@ -4,8 +4,8 @@ import com.kmedtech.crud.annotation.Audit;
 import com.kmedtech.crud.annotation.LogExecution;
 import com.kmedtech.crud.dto.CourseDTO;
 import com.kmedtech.crud.dto.CourseMapper;
-import com.kmedtech.crud.dto.StudentDTO;
-import com.kmedtech.crud.dto.StudentMapper;
+import com.kmedtech.crud.dto.UserDTO;
+import com.kmedtech.crud.dto.UserMapper;
 import com.kmedtech.crud.model.Course;
 import com.kmedtech.crud.repository.CourseRepository;
 import lombok.RequiredArgsConstructor;
@@ -22,7 +22,7 @@ public class CourseService {
 
     private final CourseRepository courseRepository;
     private final CourseMapper courseMapper;
-    private final StudentMapper studentMapper;
+    private final UserMapper userMapper;
 
     // Helper — reused internally
     private Course findCourseEntityById(Long id) {
@@ -93,12 +93,12 @@ public class CourseService {
         courseRepository.delete(findCourseEntityById(id));
     }
 
-    // Get all students enrolled in a course
-    public List<StudentDTO> getStudentsForCourse(Long courseId) {
+    // Get all users enrolled in a course
+    public List<UserDTO> getUsersForCourse(Long courseId) {
         Course course = findCourseEntityById(courseId);
-        return course.getStudents()
+        return course.getUsers()
                 .stream()
-                .map(studentMapper::toDTO)
+                .map(userMapper::toDTO)
                 .toList();
     }
 }

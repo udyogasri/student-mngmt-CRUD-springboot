@@ -1,7 +1,7 @@
 package com.kmedtech.crud.controller;
 
 import com.kmedtech.crud.dto.CourseDTO;
-import com.kmedtech.crud.dto.StudentDTO;
+import com.kmedtech.crud.dto.UserDTO;
 import com.kmedtech.crud.service.CourseService;
 import com.kmedtech.crud.service.CourseService.CourseUpdateResult;
 import jakarta.validation.Valid;
@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -46,6 +47,7 @@ public class CourseController {
     }
 
     // CREATE a course - POST http://localhost:8080/api/courses
+    @PreAuthorize("hasAnyAuthority('admin','faculty')")
     @PostMapping
     public ResponseEntity<CourseDTO> createCourse(@Valid @RequestBody CourseDTO courseDTO) {
         CourseDTO createdCourse = courseService.createCourse(courseDTO);
@@ -54,6 +56,7 @@ public class CourseController {
     }
 
     // UPDATE a course - PUT http://localhost:8080/api/courses/{id}
+    @PreAuthorize("hasAnyAuthority('admin','faculty')")
     @PutMapping("/{id}")
     public ResponseEntity<CourseDTO> updateCourse(@PathVariable Long id, @Valid @RequestBody CourseDTO courseDTO) {
         CourseUpdateResult result = courseService.updateCourse(id, courseDTO);
@@ -62,6 +65,7 @@ public class CourseController {
     }
 
     // DELETE a course - DELETE http://localhost:8080/api/courses/{id}
+    @PreAuthorize("hasAnyAuthority('admin','faculty')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteCourse(@PathVariable Long id) {
         courseService.deleteCourse(id);
@@ -69,11 +73,12 @@ public class CourseController {
         return ResponseEntity.noContent().build();
     }
 
-    // GET all students enrolled in a course - GET http://localhost:8080/api/courses/{id}/students
+    // GET all users enrolled in a course - GET http://localhost:8080/api/courses/{id}/students
+    @PreAuthorize("hasAnyAuthority('admin','faculty')")
     @GetMapping("/{id}/students")
-    public ResponseEntity<List<StudentDTO>> getStudentsForCourse(@PathVariable Long id) {
-        List<StudentDTO> students = courseService.getStudentsForCourse(id);
-        log.info("GET /api/courses/{}/students - returned {} student(s)", id, students.size());
-        return ResponseEntity.ok(students);
+    public ResponseEntity<List<UserDTO>> getUsersForCourse(@PathVariable Long id) {
+        List<UserDTO> users = courseService.getUsersForCourse(id);
+        log.info("GET /api/courses/{}/students - returned {} user(s)", id, users.size());
+        return ResponseEntity.ok(users);
     }
 }

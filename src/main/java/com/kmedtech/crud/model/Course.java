@@ -1,5 +1,6 @@
 package com.kmedtech.crud.model;
 
+import com.kmedtech.crud.model.User;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -20,7 +21,7 @@ import java.util.Set;
 @Getter
 @Setter
 @NoArgsConstructor
-@ToString(exclude = "students") // exclude to avoid recursive toString with Student
+@ToString(exclude = "users")
 public class Course {
 
     @Id
@@ -34,21 +35,21 @@ public class Course {
     private String description;
 
     @ManyToMany(mappedBy = "courses")
-    private Set<Student> students = new HashSet<>();
+    private Set<User> users = new HashSet<>();
 
-    // Parameterized constructor (explicit to exclude the 'students' set)
+    // Parameterized constructor (explicit to exclude the 'users' set)
     public Course(String name, String description) {
         this.name = name;
         this.description = description;
     }
 
-    public void addStudent(Student student) {
-        this.students.add(student);
-        student.getCourses().add(this);
+    public void addUser(User user) {
+        this.users.add(user);
+        user.getCourses().add(this);
     }
 
-    public void removeStudent(Student student) {
-        this.students.remove(student);
-        student.getCourses().remove(this);
+    public void removeUser(User user) {
+        this.users.remove(user);
+        user.getCourses().remove(this);
     }
 }

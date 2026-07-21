@@ -1,16 +1,18 @@
 package com.kmedtech.crud.aspect;
 
 import com.kmedtech.crud.dto.CourseMapper;
-import com.kmedtech.crud.dto.StudentMapper;
+import com.kmedtech.crud.dto.UserMapper;
 import com.kmedtech.crud.repository.CourseRepository;
-import com.kmedtech.crud.repository.StudentRepository;
-import com.kmedtech.crud.service.StudentService;
+import com.kmedtech.crud.repository.RoleRepository;
+import com.kmedtech.crud.repository.UserRepository;
+import com.kmedtech.crud.service.UserService;
 import org.junit.jupiter.api.Test;
 import org.springframework.aop.support.AopUtils;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.EnableAspectJAutoProxy;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -18,10 +20,10 @@ import static org.mockito.Mockito.mock;
 class AopProxyTest {
 
     @Test
-    void studentServiceShouldBeProxyBasedForAopAdvice() {
+    void userServiceShouldBeProxyBasedForAopAdvice() {
         try (AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext(TestConfig.class)) {
-            StudentService studentService = context.getBean(StudentService.class);
-            assertThat(AopUtils.isAopProxy(studentService)).isTrue();
+            UserService userService = context.getBean(UserService.class);
+            assertThat(AopUtils.isAopProxy(userService)).isTrue();
         }
     }
 
@@ -60,8 +62,8 @@ class AopProxyTest {
         }
 
         @Bean
-        StudentRepository studentRepository() {
-            return mock(StudentRepository.class);
+        UserRepository userRepository() {
+            return mock(UserRepository.class);
         }
 
         @Bean
@@ -70,8 +72,8 @@ class AopProxyTest {
         }
 
         @Bean
-        StudentMapper studentMapper() {
-            return mock(StudentMapper.class);
+        UserMapper userMapper() {
+            return mock(UserMapper.class);
         }
 
         @Bean
@@ -80,9 +82,20 @@ class AopProxyTest {
         }
 
         @Bean
-        StudentService studentService(StudentRepository studentRepository, CourseRepository courseRepository,
-                                     StudentMapper studentMapper, CourseMapper courseMapper) {
-            return new StudentService(studentRepository, courseRepository, studentMapper, courseMapper);
+        RoleRepository roleRepository() {
+            return mock(RoleRepository.class);
+        }
+
+        @Bean
+        PasswordEncoder passwordEncoder() {
+            return mock(PasswordEncoder.class);
+        }
+
+        @Bean
+        UserService userService(UserRepository userRepository, CourseRepository courseRepository,
+                                     UserMapper userMapper, CourseMapper courseMapper,
+                                     RoleRepository roleRepository, PasswordEncoder passwordEncoder) {
+            return new UserService(userRepository, courseRepository, userMapper, courseMapper, roleRepository, passwordEncoder);
         }
     }
 }
