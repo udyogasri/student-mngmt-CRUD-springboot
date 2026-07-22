@@ -1,30 +1,53 @@
 # ============================================================
-# Maven
+# BACKEND (Spring Boot / Maven)
 # ============================================================
-target/
-.mvn/wrapper/maven-wrapper.jar
-!**/src/main/**/target/
-!**/src/test/**/target/
+backend/target/
+backend/.mvn/wrapper/maven-wrapper.jar
+backend/!**/src/main/**/target/
+backend/!**/src/test/**/target/
 
-# ============================================================
 # Spring Boot / App config with secrets
-# ============================================================
-# Ignore local override configs that may contain passwords/keys
-application-local.yml
-application-local.properties
-application-dev.yml
-application-prod.yml
-*.env
-.env
+backend/application-local.yml
+backend/application-local.properties
+backend/application-dev.yml
+backend/application-prod.yml
+backend/*.env
+backend/.env
 
 # ============================================================
-# IntelliJ IDEA
+# FRONTEND (Node.js / React / Vite)
 # ============================================================
+frontend/node_modules/
+frontend/dist/
+frontend/dist-ssr/
+frontend/*.local
+frontend/.env
+frontend/.env.local
+frontend/.env.*.local
+frontend/npm-debug.log*
+frontend/yarn-debug.log*
+frontend/yarn-error.log*
+frontend/pnpm-debug.log*
+frontend/lerna-debug.log*
+frontend/.pnpm-store
+
+# ============================================================
+# IDE & Editor
+# ============================================================
+.vscode/
+!.vscode/extensions.json
 .idea/
+.junie/
 *.iws
 *.iml
 *.ipr
 out/
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
 
 # ============================================================
 # Eclipse / STS
@@ -42,17 +65,11 @@ out/
 # ============================================================
 /nbproject/private/
 /nbbuild/
-/dist/
 /nbdist/
 /.nb-gradle/
 build/
 !**/src/main/**/build/
 !**/src/test/**/build/
-
-# ============================================================
-# VS Code
-# ============================================================
-.vscode/
 
 # ============================================================
 # OS generated files
@@ -64,38 +81,41 @@ Desktop.ini
 $RECYCLE.BIN/
 
 # macOS
-.DS_Store
 .AppleDouble
 .LSOverride
 
 # ============================================================
-# Logs
+# Logs & Temp Files
 # ============================================================
 *.log
 logs/
 spring.log
+*.tmp
 
 # ============================================================
-# MapStruct / Annotation processing (generated sources)
-# ============================================================
-generated-sources/
-
-# ============================================================
-# Compiled class files
+# Compiled Files
 # ============================================================
 *.class
+backend/**/*.class
 
 # ============================================================
-# Package files
+# Package Files
 # ============================================================
-*.jar
-*.war
-*.ear
+backend/*.jar
+backend/*.war
+backend/*.ear
 *.zip
 *.tar.gz
 *.rar
 
 # ============================================================
-# Kiro IDE
+# TypeScript
 # ============================================================
+frontend/**/*.tsbuildinfo
+
+# ============================================================
+# Build & Dist
+# ============================================================
+backend/generated-sources/
+backend/generated-test-sources/
 .kiro/
