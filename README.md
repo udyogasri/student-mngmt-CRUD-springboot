@@ -4,11 +4,6 @@ A full-stack application for managing students, courses, and user authentication
 
 ---
 
-
-
----
-
-
 ## 📁 Project Structure
 
 ```
@@ -219,24 +214,32 @@ For detailed backend documentation, see [backend/README.md](backend/README.md)
    - Theme switching persisted in localStorage
 
 2. **Authentication Experience**
-   - Login and registration screens
+   - Clean login and registration screens (demo account presets removed)
    - Protected routes for authenticated users
-   - Logout confirmation flow
+   - Logout confirmation flow with optional dialog
    - Role-based access control for admin, faculty, and student users
+   - Session persistence with localStorage
 
-3. **Dashboard & Management UI**
+3. **Navigation & UI**
+   - Top navbar with branding (non-navigating brand title)
+   - Theme switcher in the header
+   - Collapsible sidebar navigation with role-based menu items
+   - Dedicated logout action at the bottom of sidebar (visible as icon in collapsed mode)
+   - User profile display in navbar
+
+4. **Dashboard & Management UI**
    - Dashboard overview with stats and quick actions
-   - User management screens
+   - User management screens with create/edit/delete functionality
    - Course management screens
    - Student/course relationship views
-   - Collapsible sidebar navigation
+   - Access denial handling for unauthorized users
 
-4. **Responsive Design**
+5. **Responsive Design**
    - Mobile-first approach
    - Material UI components for polished interfaces
    - Flexible layouts for desktop and tablet/mobile screens
 
-5. **Developer Experience**
+6. **Developer Experience**
    - TypeScript for type safety
    - Vite for fast local development
    - React Query for server state handling
