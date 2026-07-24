@@ -5,12 +5,11 @@
 
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import * as yup from 'yup';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { courseService } from '../../services/courseService';
 import { userService } from '../../services/userService';
-import { useAuth } from '../../contexts/AuthContext';
 import { useNotification } from '../../contexts/NotificationContext';
 import { UserDTO } from '../../types';
 
@@ -24,6 +23,8 @@ import Button from '@mui/material/Button';
 import Grid from '@mui/material/Grid';
 import CircularProgress from '@mui/material/CircularProgress';
 import Divider from '@mui/material/Divider';
+import Autocomplete from '@mui/material/Autocomplete';
+import Chip from '@mui/material/Chip';
 
 // Icons
 import SaveIcon from '@mui/icons-material/Save';
@@ -32,7 +33,7 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 const schema = yup.object({
   name: yup.string().required('Course Title is required').min(1, 'At least 1 character'),
   description: yup.string().nullable().notRequired(),
-  userIds: yup.string().nullable().notRequired(), // comma separated ids
+  userIds: yup.array().of(yup.string()).nullable().notRequired(),
 }).required();
 
 type FormData = yup.InferType<typeof schema>;
@@ -40,7 +41,6 @@ type FormData = yup.InferType<typeof schema>;
 export const CourseForm: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { user } = useAuth();
   const { showNotification } = useNotification();
 
   const isEditMode = !!id;
@@ -52,32 +52,47 @@ export const CourseForm: React.FC = () => {
     register,
     handleSubmit,
     reset,
+    watch,
+    setValue,
     formState: { errors },
   } = useForm<FormData>({
     resolver: yupResolver(schema) as any,
     defaultValues: {
       name: '',
       description: '',
-      userIds: '',
+      userIds: [],
     }
   });
+
+  const selectedUserIds = watch('userIds') || [];
+  const facultyUsers = allUsers.filter((user) => (user.roleName || 'student') === 'faculty');
+  const studentUsers = allUsers.filter((user) => (user.roleName || 'student') === 'student');
+  const selectedFacultyIds = facultyUsers
+    .filter((user) => selectedUserIds.includes(String(user.id)))
+    .map((user) => String(user.id));
+  const selectedStudentIds = studentUsers
+    .filter((user) => selectedUserIds.includes(String(user.id)))
+    .map((user) => String(user.id));
+
+  const syncUserIds = (nextFacultyIds: string[], nextStudentIds: string[]) => {
+    const merged = Array.from(new Set([...nextFacultyIds, ...nextStudentIds]));
+    setValue('userIds', merged, { shouldValidate: true, shouldDirty: true });
+  };
 
   // Load instructor dropdown list and course details
   useEffect(() => {
     const loadData = async () => {
       try {
         setFetching(true);
-        // Load instructors
         const usersList = await userService.getAllUsers();
         setAllUsers(usersList);
 
-        // Load course details if editing
         if (isEditMode && id) {
           const c = await courseService.getCourseById(id);
           reset({
             name: c.name,
             description: c.description || '',
-            userIds: (c.userIds || []).join(','),
+            userIds: (c.userIds || []).map((userId) => String(userId)),
           });
         }
       } catch (err) {
@@ -94,11 +109,16 @@ export const CourseForm: React.FC = () => {
   const onSubmit = async (data: any) => {
     setLoading(true);
     try {
+      const payload = {
+        ...data,
+        userIds: (data.userIds || []).map((userId: string | number) => Number(userId)).filter((userId: number) => !Number.isNaN(userId)),
+      };
+
       if (isEditMode && id) {
-        await courseService.updateCourse(id, data);
+        await courseService.updateCourse(id, payload);
         showNotification('Course updated successfully!', 'success');
       } else {
-        await courseService.createCourse(data);
+        await courseService.createCourse(payload);
         showNotification('Course created successfully!', 'success');
       }
       navigate('/courses');
@@ -172,15 +192,71 @@ export const CourseForm: React.FC = () => {
                 <Divider sx={{ my: 1 }} />
               </Grid>
 
-              <Grid size={12}>
-                <TextField
-                  id="userIds"
-                  label="User IDs (comma separated)"
-                  placeholder="Assign faculty and students by user IDs"
-                  fullWidth
-                  {...register('userIds')}
-                  error={!!errors.userIds}
-                  helperText={errors.userIds?.message}
+              <Grid size={{ xs: 12, md: 6 }}>
+                <Autocomplete
+                  multiple
+                  disableCloseOnSelect
+                  options={facultyUsers}
+                  value={facultyUsers.filter((user) => selectedFacultyIds.includes(String(user.id)))}
+                  onChange={(_, selectedFaculty) => {
+                    const nextFacultyIds = selectedFaculty.map((user) => String(user.id));
+                    syncUserIds(nextFacultyIds, selectedStudentIds);
+                  }}
+                  isOptionEqualToValue={(option, value) => String(option.id) === String(value.id)}
+                  getOptionLabel={(user) => `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email}
+                  renderInput={(params) => (
+                    <TextField
+                      {...params}
+                      id="assigned-faculty"
+                      label="Assigned Faculty"
+                      placeholder="Search faculty"
+                      error={!!errors.userIds}
+                      helperText={errors.userIds?.message || 'Select one or more faculty for this course.'}
+                    />
+                  )}
+                  renderTags={(value, getTagProps) =>
+                    value.map((user, index) => (
+                      <Chip
+                        {...getTagProps({ index })}
+                        key={user.id}
+                        label={`${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email}
+                      />
+                    ))
+                  }
+                />
+              </Grid>
+
+              <Grid size={{ xs: 12, md: 6 }}>
+                <Autocomplete
+                  multiple
+                  disableCloseOnSelect
+                  options={studentUsers}
+                  value={studentUsers.filter((user) => selectedStudentIds.includes(String(user.id)))}
+                  onChange={(_, selectedStudents) => {
+                    const nextStudentIds = selectedStudents.map((user) => String(user.id));
+                    syncUserIds(selectedFacultyIds, nextStudentIds);
+                  }}
+                  isOptionEqualToValue={(option, value) => String(option.id) === String(value.id)}
+                  getOptionLabel={(user) => `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email}
+                  renderInput={(params) => (
+                    <TextField
+                      {...params}
+                      id="assigned-students"
+                      label="Assigned Students"
+                      placeholder="Search students"
+                      error={!!errors.userIds}
+                      helperText={errors.userIds?.message || 'Select one or more students for this course.'}
+                    />
+                  )}
+                  renderTags={(value, getTagProps) =>
+                    value.map((user, index) => (
+                      <Chip
+                        {...getTagProps({ index })}
+                        key={user.id}
+                        label={`${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email}
+                      />
+                    ))
+                  }
                 />
               </Grid>
 

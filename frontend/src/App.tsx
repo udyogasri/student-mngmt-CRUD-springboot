@@ -119,7 +119,7 @@ export default function App() {
                 <Route
                   path="/courses/create"
                   element={
-                    <ProtectedRoute allowedRoles={['admin', 'faculty']}>
+                    <ProtectedRoute allowedRoles={['admin']}>
                       <PageLayout>
                         <CourseForm />
                       </PageLayout>
@@ -129,7 +129,7 @@ export default function App() {
                 <Route
                   path="/courses/:id/edit"
                   element={
-                    <ProtectedRoute allowedRoles={['admin', 'faculty']}>
+                    <ProtectedRoute allowedRoles={['admin']}>
                       <PageLayout>
                         <CourseForm />
                       </PageLayout>
