@@ -73,7 +73,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       text: 'User Management',
       path: '/users',
       icon: <PeopleIcon id="sidebar-icon-users" />,
-      allowedRoles: ['admin'],
+      allowedRoles: ['admin', 'faculty'],
     },
     {
       text: 'Course Management',

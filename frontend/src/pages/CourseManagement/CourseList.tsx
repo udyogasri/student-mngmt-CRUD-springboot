@@ -48,6 +48,7 @@ export const CourseList: React.FC = () => {
 
   const [loading, setLoading] = useState(true);
   const [courses, setCourses] = useState<CourseDTO[]>([]);
+  const [allUsers, setAllUsers] = useState<UserDTO[]>([]);
   const [facultyUsers, setFacultyUsers] = useState<UserDTO[]>([]);
 
   // Search and Filter States
@@ -70,6 +71,7 @@ export const CourseList: React.FC = () => {
       setCourses(fetchedCourses);
 
       const fetchedUsers = await userService.getAllUsers();
+      setAllUsers(fetchedUsers);
       setFacultyUsers(fetchedUsers.filter((u: any) => (u.roleName || 'student') === 'faculty'));
     } catch (err) {
       console.error(err);
@@ -130,9 +132,27 @@ export const CourseList: React.FC = () => {
 
   const paginatedCourses = filteredCourses.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage);
 
+  const isAdmin = (user?.roleName || 'student') === 'admin';
+  const getStudentEnrollmentCount = (course: CourseDTO) => {
+    return allUsers.filter((u) => {
+      const roleName = (u.roleName || 'student') as string;
+      return roleName === 'student' && (course.userIds || []).map(String).includes(String(u.id));
+    }).length;
+  };
+
+  const getFacultyNames = (course: CourseDTO) => {
+    return allUsers
+      .filter((u) => {
+        const roleName = (u.roleName || 'student') as string;
+        return roleName === 'faculty' && (course.userIds || []).map(String).includes(String(u.id));
+      })
+      .map((u) => `${u.firstName || ''} ${u.lastName || ''}`.trim() || u.email)
+      .join(', ');
+  };
+
   const isCourseOwnedByMe = (course: CourseDTO) => {
     if (!user) return false;
-    if ((user.roleName || 'student') === 'admin') return true;
+    if (isAdmin) return true;
     return (course.userIds || []).map(String).includes(String(user.id));
   };
 
@@ -147,16 +167,18 @@ export const CourseList: React.FC = () => {
             Organize lectures, schedule timings, assign instructors, and handle student registers.
           </Typography>
         </Box>
-        <Button
-          id="create-course-btn"
-          variant="contained"
-          color="primary"
-          startIcon={<AddIcon />}
-          onClick={() => navigate('/courses/create')}
-          sx={{ height: 42, borderRadius: 2 }}
-        >
-          Create Course
-        </Button>
+        {isAdmin && (
+          <Button
+            id="create-course-btn"
+            variant="contained"
+            color="primary"
+            startIcon={<AddIcon />}
+            onClick={() => navigate('/courses/create')}
+            sx={{ height: 42, borderRadius: 2 }}
+          >
+            Create Course
+          </Button>
+        )}
       </Box>
 
       {/* Course Search & Filter */}
@@ -215,7 +237,8 @@ export const CourseList: React.FC = () => {
                 <TableRow>
                   <TableCell>Course Title</TableCell>
                   <TableCell>Description</TableCell>
-                  <TableCell>Enrolled</TableCell>
+                  <TableCell>Faculty</TableCell>
+                  <TableCell>Enrolled Students</TableCell>
                   <TableCell align="right">Actions</TableCell>
                 </TableRow>
               </TableHead>
@@ -226,8 +249,9 @@ export const CourseList: React.FC = () => {
                     <TableRow id={`course-row-${c.id}`} key={c.id} hover>
                       <TableCell sx={{ fontWeight: 600 }}>{c.name}</TableCell>
                       <TableCell>{c.description || '—'}</TableCell>
+                      <TableCell>{getFacultyNames(c) || '—'}</TableCell>
                       <TableCell>
-                        <Chip id={`enrollment-chip-${c.id}`} label={`${(c.userIds || []).length}`} size="small" />
+                        <Chip id={`enrollment-chip-${c.id}`} label={`${getStudentEnrollmentCount(c)}`} size="small" />
                       </TableCell>
                       <TableCell align="right">
                         <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
@@ -237,21 +261,25 @@ export const CourseList: React.FC = () => {
                             </IconButton>
                           </Tooltip>
 
-                          <Tooltip title={isOwned ? 'Edit Course' : 'Access Denied: Not Your Course'}>
-                            <span>
-                              <IconButton id={`edit-course-btn-${c.id}`} size="small" color="primary" disabled={!isOwned} onClick={() => navigate(`/courses/${c.id}/edit`)}>
-                                <EditIcon fontSize="small" />
-                              </IconButton>
-                            </span>
-                          </Tooltip>
+                          {isAdmin && (
+                            <>
+                              <Tooltip title={isOwned ? 'Edit Course' : 'Access Denied: Not Your Course'}>
+                                <span>
+                                  <IconButton id={`edit-course-btn-${c.id}`} size="small" color="primary" disabled={!isOwned} onClick={() => navigate(`/courses/${c.id}/edit`)}>
+                                    <EditIcon fontSize="small" />
+                                  </IconButton>
+                                </span>
+                              </Tooltip>
 
-                          <Tooltip title={isOwned ? 'Delete Course' : 'Access Denied: Not Your Course'}>
-                            <span>
-                              <IconButton id={`delete-course-btn-${c.id}`} size="small" color="error" disabled={!isOwned} onClick={() => handleDeleteClick(c.id, c.name || '')}>
-                                <DeleteIcon fontSize="small" />
-                              </IconButton>
-                            </span>
-                          </Tooltip>
+                              <Tooltip title={isOwned ? 'Delete Course' : 'Access Denied: Not Your Course'}>
+                                <span>
+                                  <IconButton id={`delete-course-btn-${c.id}`} size="small" color="error" disabled={!isOwned} onClick={() => handleDeleteClick(c.id, c.name || '')}>
+                                    <DeleteIcon fontSize="small" />
+                                  </IconButton>
+                                </span>
+                              </Tooltip>
+                            </>
+                          )}
                         </Stack>
                       </TableCell>
                     </TableRow>

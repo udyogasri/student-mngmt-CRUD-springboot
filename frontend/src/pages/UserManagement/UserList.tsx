@@ -6,7 +6,9 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { userService } from '../../services/userService';
-import { UserDTO } from '../../types';
+import { courseService } from '../../services/courseService';
+import { CourseDTO, UserDTO } from '../../types';
+import { useAuth } from '../../contexts/AuthContext';
 import { useNotification } from '../../contexts/NotificationContext';
 import { RoleBadge } from '../../components/RoleBadge';
 import { ConfirmationDialog } from '../../components/ConfirmationDialog';
@@ -32,6 +34,7 @@ import Avatar from '@mui/material/Avatar';
 import Chip from '@mui/material/Chip';
 import CircularProgress from '@mui/material/CircularProgress';
 import Stack from '@mui/material/Stack';
+import Tooltip from '@mui/material/Tooltip';
 
 // Icons
 import AddIcon from '@mui/icons-material/Add';
@@ -42,10 +45,12 @@ import FilterListIcon from '@mui/icons-material/FilterList';
 
 export const UserList: React.FC = () => {
   const navigate = useNavigate();
+  const { user: currentUser } = useAuth();
   const { showNotification } = useNotification();
 
   const [loading, setLoading] = useState(true);
   const [users, setUsers] = useState<UserDTO[]>([]);
+  const [facultyCourses, setFacultyCourses] = useState<CourseDTO[]>([]);
   
   // Search and Filter States
   const [searchTerm, setSearchTerm] = useState('');
@@ -63,7 +68,15 @@ export const UserList: React.FC = () => {
     try {
       setLoading(true);
       const data = await userService.getAllUsers();
-      setUsers(data);
+      const sortedUsers = [...data].sort((a, b) => Number(a.id || 0) - Number(b.id || 0));
+      setUsers(sortedUsers);
+
+      if ((currentUser?.roleName || 'student') === 'faculty') {
+        const assignedCourses = await courseService.getAllCourses();
+        setFacultyCourses(assignedCourses);
+      } else {
+        setFacultyCourses([]);
+      }
     } catch (err) {
       console.error(err);
       showNotification('Failed to load users database', 'error');
@@ -74,7 +87,7 @@ export const UserList: React.FC = () => {
 
   useEffect(() => {
     fetchUsers();
-  }, []);
+  }, [currentUser?.roleName]);
 
   const handleDeleteClick = (id: string, name: string) => {
     setDeleteId(id);
@@ -110,6 +123,17 @@ export const UserList: React.FC = () => {
     setPage(0);
   }, [searchTerm, roleFilter]);
 
+  const isAdminUser = (currentUser?.roleName || 'student') === 'admin';
+  const isFacultyUser = (currentUser?.roleName || 'student') === 'faculty';
+
+  const canManageUser = (u: UserDTO) => {
+    if (isAdminUser) return true;
+    if (!isFacultyUser) return false;
+    if (String(u.id) === String(currentUser?.id)) return true;
+    if ((u.roleName || 'student') === 'student') return true;
+    return false;
+  };
+
   // Filter and search logic
   const filteredUsers = users.filter((u) => {
     const fullName = `${u.firstName || ''} ${u.lastName || ''}`.trim();
@@ -118,8 +142,9 @@ export const UserList: React.FC = () => {
       u.email.toLowerCase().includes(searchTerm.toLowerCase());
 
     const matchesRole = roleFilter === 'all' || (u.roleName || 'student') === roleFilter;
+    const canSeeUser = isAdminUser || !isFacultyUser || canManageUser(u);
 
-    return matchesSearch && matchesRole;
+    return matchesSearch && matchesRole && canSeeUser;
   });
 
   // Paginated chunk
@@ -227,26 +252,30 @@ export const UserList: React.FC = () => {
                       <TableCell>{(u.courseIds || []).length}</TableCell>
                     <TableCell align="right">
                       <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
-                        <Tooltip title="Edit Profile">
-                          <IconButton
-                            id={`edit-user-btn-${u.id}`}
-                            size="small"
-                            color="primary"
-                            onClick={() => navigate(`/users/${u.id}/edit`)}
-                          >
-                            <EditIcon fontSize="small" />
-                          </IconButton>
-                        </Tooltip>
-                        <Tooltip title="Delete User">
-                          <IconButton
-                            id={`delete-user-btn-${u.id}`}
-                            size="small"
-                            color="error"
-                              onClick={() => handleDeleteClick(u.id, `${u.firstName || ''} ${u.lastName || ''}`)}
-                          >
-                            <DeleteIcon fontSize="small" />
-                          </IconButton>
-                        </Tooltip>
+                        {canManageUser(u) && (
+                          <>
+                            <Tooltip title="Edit Profile">
+                              <IconButton
+                                id={`edit-user-btn-${u.id}`}
+                                size="small"
+                                color="primary"
+                                onClick={() => navigate(`/users/${u.id}/edit`)}
+                              >
+                                <EditIcon fontSize="small" />
+                              </IconButton>
+                            </Tooltip>
+                            <Tooltip title="Delete User">
+                              <IconButton
+                                id={`delete-user-btn-${u.id}`}
+                                size="small"
+                                color="error"
+                                onClick={() => handleDeleteClick(u.id, `${u.firstName || ''} ${u.lastName || ''}`)}
+                              >
+                                <DeleteIcon fontSize="small" />
+                              </IconButton>
+                            </Tooltip>
+                          </>
+                        )}
                       </Stack>
                     </TableCell>
                   </TableRow>
@@ -292,11 +321,4 @@ export const UserList: React.FC = () => {
   );
 };
 
-// Reusable tooltip helper inside file
-const Tooltip: React.FC<{ children: React.ReactElement; title: string; disabled?: boolean }> = ({ children, title, disabled }) => {
-  return (
-    <Box sx={{ display: 'inline-block' }}>
-      {disabled ? children : <span style={{ cursor: 'pointer' }}><Box sx={{ pointerEvents: 'none', display: 'inline-block' }}>{children}</Box></span>}
-    </Box>
-  );
-};
+

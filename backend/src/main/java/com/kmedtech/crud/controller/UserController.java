@@ -32,6 +32,7 @@ public class UserController {
     private final UserService userService;
 
     // GET all users - GET http://localhost:8080/api/users
+    @PreAuthorize("hasAnyAuthority('admin','faculty')")
     @GetMapping
     public ResponseEntity<List<UserDTO>> getAllUsers() {
         List<UserDTO> users = userService.getAllUsers();

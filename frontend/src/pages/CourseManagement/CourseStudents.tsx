@@ -70,14 +70,13 @@ export const CourseStudents: React.FC = () => {
       const c = await courseService.getCourseById(id);
       setCourse(c);
 
-      // Load all system users to map enrolled student profiles
+      const rosterStudents = await courseService.getUsersForCourse(id);
+      setEnrolledStudents(rosterStudents);
+
       const usersList = await userService.getAllUsers();
-
-      const mappedStudents = usersList.filter((u) => (c.userIds || []).map(String).includes(String(u.id)));
-      setEnrolledStudents(mappedStudents);
-
+      const enrolledStudentIds = new Set(rosterStudents.map((student) => String(student.id)));
       const studentAccounts = usersList.filter(
-        (u) => (u.roleName || 'student') === 'student' && !(c.userIds || []).map(String).includes(String(u.id))
+        (u) => (u.roleName || 'student') === 'student' && !enrolledStudentIds.has(String(u.id))
       );
       setAllStudents(studentAccounts);
     } catch (err) {
@@ -144,6 +143,21 @@ export const CourseStudents: React.FC = () => {
     return (user.roleName || 'student') === 'faculty' && (course.userIds || []).map(String).includes(String(user.id));
   };
 
+  const canViewRoster = () => {
+    if (!user || !course) return false;
+    if ((user.roleName || 'student') === 'admin') return true;
+    return (user.roleName || 'student') === 'faculty' && (course.userIds || []).map(String).includes(String(user.id));
+  };
+
+  if (!canViewRoster() && !loading) {
+    return (
+      <Box sx={{ py: 6 }}>
+        <Typography variant="h5" sx={{ fontWeight: 700, mb: 1 }}>Access denied</Typography>
+        <Typography variant="body1" color="text.secondary">You are not assigned to this course roster.</Typography>
+      </Box>
+    );
+  }
+
   if (loading || !course) {
     return (
       <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
@@ -196,8 +210,8 @@ export const CourseStudents: React.FC = () => {
               <Divider />
 
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <Typography variant="body2" sx={{ fontWeight: 600 }}>Roster Size:</Typography>
-                <Chip id="roster-size-chip" label={`${(course.userIds || []).length} students`} color="primary" sx={{ fontWeight: 'bold' }} />
+                <Typography variant="body2" sx={{ fontWeight: 600 }}>Student Count:</Typography>
+                <Chip id="roster-size-chip" label={`${enrolledStudents.length} students`} color="primary" sx={{ fontWeight: 'bold' }} />
               </Box>
             </CardContent>
           </Card>
@@ -219,7 +233,7 @@ export const CourseStudents: React.FC = () => {
                       <TextField
                         id="student-select"
                         select
-                        label="Choose Student Account"
+                        label="Choose from All Active Students"
                         fullWidth
                         size="small"
                         value={selectedStudentId}

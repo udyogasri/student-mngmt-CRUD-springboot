@@ -70,7 +70,17 @@ export const Dashboard: React.FC = () => {
         setLoading(false);
       }
     };
+
     fetchData();
+
+    const handleDataRefresh = () => {
+      fetchData();
+    };
+
+    window.addEventListener('app-data-refresh', handleDataRefresh);
+    return () => {
+      window.removeEventListener('app-data-refresh', handleDataRefresh);
+    };
   }, [user]);
 
   if (loading) {
@@ -285,6 +295,26 @@ export const Dashboard: React.FC = () => {
         </Grid>
 
         <Grid container spacing={4}>
+          <Grid size={{ xs: 12, md: 5 }}>
+            <Card sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+              <CardHeader title={<Typography variant="h4" sx={{ fontWeight: 700 }}>Quick Operations</Typography>} />
+              <Divider />
+              <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, flex: 1, py: 3 }}>
+                <Button
+                  id="faculty-manage-courses-roster-btn"
+                  variant="contained"
+                  color="primary"
+                  fullWidth
+                  endIcon={<ArrowForwardIcon />}
+                  onClick={() => navigate('/courses')}
+                  sx={{ py: 1.25, justifyContent: 'space-between' }}
+                >
+                  Open Assigned Course Rosters
+                </Button>
+              </CardContent>
+            </Card>
+          </Grid>
+
           <Grid size={{ xs: 12, md: 7 }}>
             <Card sx={{ height: '100%' }}>
               <CardHeader title={<Typography variant="h4" sx={{ fontWeight: 700 }}>Available Courses</Typography>} action={<Button id="manage-courses-roster-btn" variant="outlined" size="small" onClick={() => navigate('/courses')}>Manage Courses</Button>} />

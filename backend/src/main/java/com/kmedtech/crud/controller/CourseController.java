@@ -47,7 +47,7 @@ public class CourseController {
     }
 
     // CREATE a course - POST http://localhost:8080/api/courses
-    @PreAuthorize("hasAnyAuthority('admin','faculty')")
+    @PreAuthorize("hasAuthority('admin')")
     @PostMapping
     public ResponseEntity<CourseDTO> createCourse(@Valid @RequestBody CourseDTO courseDTO) {
         CourseDTO createdCourse = courseService.createCourse(courseDTO);
@@ -56,7 +56,7 @@ public class CourseController {
     }
 
     // UPDATE a course - PUT http://localhost:8080/api/courses/{id}
-    @PreAuthorize("hasAnyAuthority('admin','faculty')")
+    @PreAuthorize("hasAuthority('admin')")
     @PutMapping("/{id}")
     public ResponseEntity<CourseDTO> updateCourse(@PathVariable Long id, @Valid @RequestBody CourseDTO courseDTO) {
         CourseUpdateResult result = courseService.updateCourse(id, courseDTO);
@@ -65,7 +65,7 @@ public class CourseController {
     }
 
     // DELETE a course - DELETE http://localhost:8080/api/courses/{id}
-    @PreAuthorize("hasAnyAuthority('admin','faculty')")
+    @PreAuthorize("hasAuthority('admin')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteCourse(@PathVariable Long id) {
         courseService.deleteCourse(id);
@@ -73,8 +73,8 @@ public class CourseController {
         return ResponseEntity.noContent().build();
     }
 
-    // GET all users enrolled in a course - GET http://localhost:8080/api/courses/{id}/students
-    @PreAuthorize("hasAnyAuthority('admin','faculty')")
+    // GET all students enrolled in a course - GET http://localhost:8080/api/courses/{id}/students
+    @PreAuthorize("hasAnyAuthority('admin','faculty','student')")
     @GetMapping("/{id}/students")
     public ResponseEntity<List<UserDTO>> getUsersForCourse(@PathVariable Long id) {
         List<UserDTO> users = courseService.getUsersForCourse(id);

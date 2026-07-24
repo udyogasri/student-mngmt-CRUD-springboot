@@ -23,7 +23,7 @@ export const userService = {
       lastName: user.lastName || '',
       email: user.email,
       age: user.age,
-      roleName: user.roleName,
+      roleName: user.roleName || 'student',
       courseIds: user.courseIds || [],
       password: user.password,
     };
@@ -37,8 +37,9 @@ export const userService = {
       lastName: user.lastName,
       email: user.email,
       age: user.age,
-      roleName: user.roleName,
+      roleName: user.roleName || 'student',
       courseIds: user.courseIds,
+      password: user.password,
     };
     const response = await api.put(`/api/users/${id}`, payload);
     return response.data;

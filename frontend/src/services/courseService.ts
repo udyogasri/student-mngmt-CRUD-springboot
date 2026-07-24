@@ -4,7 +4,7 @@
  */
 
 import { api } from './apiClient';
-import { CourseDTO } from '../types';
+import { CourseDTO, UserDTO } from '../types';
 
 export const courseService = {
   getAllCourses: async (): Promise<CourseDTO[]> => {
@@ -15,6 +15,11 @@ export const courseService = {
   getCourseById: async (id: string): Promise<CourseDTO> => {
     const response = await api.get(`/api/courses/${id}`);
     return response.data;
+  },
+
+  getUsersForCourse: async (id: string): Promise<UserDTO[]> => {
+    const response = await api.get(`/api/courses/${id}/students`);
+    return response.data || [];
   },
 
   createCourse: async (course: Partial<CourseDTO>): Promise<CourseDTO> => {
